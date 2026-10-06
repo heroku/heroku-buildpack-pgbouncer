@@ -150,6 +150,7 @@ Some settings are configurable through app config vars at runtime. Refer to the 
 - `PGBOUNCER_IGNORE_STARTUP_PARAMETERS` Adds parameters to ignore when pgbouncer is starting. Some postgres libraries, like Go's pq, append this parameter, making it impossible to use this buildpack. Default is empty and the most common ignored parameter is `extra_float_digits`. Multiple parameters can be seperated via commas. Example: `PGBOUNCER_IGNORE_STARTUP_PARAMETERS="extra_float_digits, some_other_param"`
 - `PGBOUNCER_QUERY_WAIT_TIMEOUT` Default is 120 seconds, helps when the server is down or the database rejects connections for any reason. If this is disabled, clients will be queued infinitely.
 - `PGBOUNCER_CONNECT_QUERY` Default is empty. Query to be executed after a connection is established, but before allowing the connection to be used by any clients. Useful for setting session-level parameters like `statement_timeout`.
+- `PGBOUNCER_TRACK_EXTRA_PARAMETERS` Default is empty. Comma-separated list of session parameters (beyond the built-in `IntervalStyle` etc.) that PgBouncer should treat as sticky across pooled transactions. Useful when the client sets a parameter via `SET` and expects it to survive the next `COMMIT` under transaction-mode pooling — for example `search_path` with Postgres schema-switching libraries like `django-tenants`. Example: `PGBOUNCER_TRACK_EXTRA_PARAMETERS="search_path"`. Requires PgBouncer >= 1.21.0.
 
 For more info, see [CONTRIBUTING.md](CONTRIBUTING.md)
 
