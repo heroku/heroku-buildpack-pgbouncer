@@ -2,9 +2,18 @@
 
 set -euo pipefail
 
-PGBOUNCER_VERSION=${PGBOUNCER_VERSION-1.25.2}
+PGBOUNCER_VERSION=${PGBOUNCER_VERSION-1.26.2}
+# sha256 of pgbouncer-<version>.tar.gz; must be updated with PGBOUNCER_VERSION.
+# Cross-check against the PGDG pool pgbouncer_<version>.orig.tar.gz in the .dsc Checksums-Sha256.
+PGBOUNCER_SHA256=${PGBOUNCER_SHA256-bc3c7241160cda1648d34a89bea317b2a0be5db0a276b4232b4a880d603956d7}
 
 pgbouncer_tarball_url=https://www.pgbouncer.org/downloads/files/${PGBOUNCER_VERSION}/pgbouncer-${PGBOUNCER_VERSION}.tar.gz
+
+# libc-ares-dev is installed by Dockerfile.build; without it configure silently falls back to evdns.
+if ! pkg-config --exists libcares; then
+	echo "libcares development files missing (build with Dockerfile.build)" >&2
+	exit 1
+fi
 
 temp_dir=$(mktemp -d /tmp/pgbouncer.XXXXXXXXXX)
 
@@ -12,7 +21,9 @@ cd "$temp_dir"
 echo "Temp dir: $temp_dir"
 
 echo "Downloading $pgbouncer_tarball_url"
-curl -L "$pgbouncer_tarball_url" | tar xzv
+curl -fsSL --retry 5 --retry-delay 5 -o pgbouncer.tar.gz "$pgbouncer_tarball_url"
+echo "${PGBOUNCER_SHA256}  pgbouncer.tar.gz" | sha256sum --check -
+tar xzvf pgbouncer.tar.gz
 
 if [ -d "/buildpack/support/patchfiles/${PGBOUNCER_VERSION}" ]
 then
@@ -31,7 +42,10 @@ fi
 
 		./configure \
 			--prefix=/tmp/pgbouncer
-	make -j 2 install
+	# Only bin/pgbouncer is vendored; skip install, which needs man pages (pandoc).
+	make -j "$(nproc)" pgbouncer
+	mkdir -p /tmp/pgbouncer/bin
+	cp pgbouncer /tmp/pgbouncer/bin/
 )
 
-tar -zcvf /buildpack/pgbouncer-"${STACK}".tgz -C /tmp/pgbouncer .
+tar --owner=0 --group=0 -zcvf /buildpack/pgbouncer-"${STACK}".tgz -C /tmp/pgbouncer .

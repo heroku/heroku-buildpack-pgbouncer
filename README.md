@@ -1,26 +1,26 @@
 # Heroku Buildpack: pgBouncer
 
-| Branch         | Test Result                                                                                                                                                                                                                                           |
-|----------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `main` | [![Tests](https://github.com/healthsherpa/heroku-buildpack-pgbouncer/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/healthsherpa/heroku-buildpack-pgbouncer/actions/workflows/tests.yml)                                      |
-| `current` | [![Tests](https://github.com/healthsherpa/heroku-buildpack-pgbouncer/actions/workflows/tests.yml/badge.svg?branch=kig%2Fstart-pgbouncer-as-service)](https://github.com/healthsherpa/heroku-buildpack-pgbouncer/actions/workflows/tests.yml)        | 
+| Branch    | Test Result                                                                                                                                                                                                                                  |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `main`    | [![Tests](https://github.com/healthsherpa/heroku-buildpack-pgbouncer/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/healthsherpa/heroku-buildpack-pgbouncer/actions/workflows/tests.yml)                             |
+| `current` | [![Tests](https://github.com/healthsherpa/heroku-buildpack-pgbouncer/actions/workflows/tests.yml/badge.svg?branch=kig%2Fstart-pgbouncer-as-service)](https://github.com/healthsherpa/heroku-buildpack-pgbouncer/actions/workflows/tests.yml) |
 
 ---
 
 > 🚨 This is a [Heroku buildpack](http://devcenter.heroku.com/articles/buildpacks)
-that allows one to run pgbouncer in a dyno alongside application code. It is meant
-to be [used in conjunction with other buildpacks](https://devcenter.heroku.com/articles/using-multiple-buildpacks-for-an-app).
+> that allows one to run pgbouncer in a dyno alongside application code. It is meant
+> to be [used in conjunction with other buildpacks](https://devcenter.heroku.com/articles/using-multiple-buildpacks-for-an-app).
 
 > 🔫 The primary use of this buildpack is to allow for transaction pooling of
-PostgreSQL database connections among multiple workers in a dyno. For example,
-10 unicorn workers would be able to share a single database connection, avoiding
-connection limits and Out Of Memory errors on the Postgres server.
+> PostgreSQL database connections among multiple workers in a dyno. For example,
+> 10 unicorn workers would be able to share a single database connection, avoiding
+> connection limits and Out Of Memory errors on the Postgres server.
 
 ## BuildPack Scripts and Executables
 
 The following are the list of scripts in the `bin` folder on this branch:
 
-We marked the scripts that are either modified or new as compared to the Heroku Original Repo by a checkmark. 
+We marked the scripts that are either modified or new as compared to the Heroku Original Repo by a checkmark.
 
 ```bash
 bin/compile
@@ -34,7 +34,7 @@ bin/use-client-pgbouncer        ✅
 bin/use-server-pgbouncer        ✅
 ```
 
-### Original Buildpack: Good Intentions, But ... 
+### Original Buildpack: Good Intentions, But ...
 
 AKA — How you were supposed to use this.
 
@@ -45,7 +45,7 @@ bin/start-pgbouncer bundle exec puma -C config/puma.rb
 bin/start-pgbouncer bundle exec sidekiq -C config/sidekiq/hole-digger.yml
 ```
 
-The script would then use the variable `PGBOUNCER_URLS` to determine which env variables contain database credentials, and create a version of each variable with the suffix `_PGBOUNCER`. 
+The script would then use the variable `PGBOUNCER_URLS` to determine which env variables contain database credentials, and create a version of each variable with the suffix `_PGBOUNCER`.
 
 Moreover, the original scripts were also mutating the original `DATABASE_URL` variable, which we felt was a bad idea.
 
@@ -55,22 +55,22 @@ Moreover, the original scripts were also mutating the original `DATABASE_URL` va
 
 We thoght that we'd want to diverge from the Heroku buildpack in the following ways:
 
- 1. We'd prefer to start pgBouncer on EVERY dyno, whether it runs a rails or web process or not. That means we need to run pgBouncer as a "daemon" on the background.
- 2. Take each database connection variable and (without mutating it) create a coupled version with the `_PGBOUNCER` suffix, eg for `DATABASE_URL` we would create `DATABASE_URL_PGBOUNCER`.
+1.  We'd prefer to start pgBouncer on EVERY dyno, whether it runs a rails or web process or not. That means we need to run pgBouncer as a "daemon" on the background.
+2.  Take each database connection variable and (without mutating it) create a coupled version with the `_PGBOUNCER` suffix, eg for `DATABASE_URL` we would create `DATABASE_URL_PGBOUNCER`.
 
 ## Using This Buildpack
 
 To use this buildpack:
 
- 1. Set the env variables:
-    * `PGBOUNCER_URLS` — a space-separated list of database connection variables to use with pgBouncer.
-    * `PGBOUNCER_URL_NAMES` — a space-separated list of database names corresponding to the connections vars.
-    * `PGBOUNCER_ENABLED` — set to `true` to enable the buildpack.
-    * `PGBOUNCER_OUTPUT_URLS` — set to `true` to output the connection URLs to the console with obfuscated passwords, 
+1.  Set the env variables:
+    - `PGBOUNCER_URLS` — a space-separated list of database connection variables to use with pgBouncer.
+    - `PGBOUNCER_URL_NAMES` — a space-separated list of database names corresponding to the connections vars.
+    - `PGBOUNCER_ENABLED` — set to `true` to enable the buildpack.
+    - `PGBOUNCER_OUTPUT_URLS` — set to `true` to output the connection URLs to the console with obfuscated passwords,
 
-   for example:
+for example:
 
-```bash 
+```bash
 ❯ export PGBOUNCER_OUTPUT_URLS=true
 ❯ source bin/use-client-pgbouncer printenv
 
@@ -78,17 +78,16 @@ INFO:  Client pgBouncer is enabled
 INFO:               DATABASE_URL_PGBOUNCER | postgres://user:********@127.0.0.1:6000/db-primary
 INFO:             DB_REPLICA_URL_PGBOUNCER | postgres://user:********@127.0.0.1:6000/db-replica
 INFO:  pgBouncer has been configured with 2 database(s).
-      
+
 ```
 
- 2. In some other buildpack (for the time being) which is added AFTER pgBouncer buildpack, execute the following code:
-
+2.  In some other buildpack (for the time being) which is added AFTER pgBouncer buildpack, execute the following code:
 
 ```bash
 if [[ ${PGBOUNCER_ENABLED} == "true" ]]; then
   [[ -x bin/start-pgbouncer-as-service && -x bin/use-client-pgbouncer ]] && {
     bin/start-pgbouncer-as-service && source bin/use-client-pgbouncer
-  } 
+  }
 fi
 ```
 
@@ -109,10 +108,9 @@ production:
              ENV['DATABASE_URL'] %>                   # direct connection
 ```
 
-
 ## Computing the number of DB Connections
 
-Bear in mind that Heroku allows maximum of 500 connections to the database total. 
+Bear in mind that Heroku allows maximum of 500 connections to the database total.
 
 Therefore you'd want to take the maximum number of dynos you may be running EVER, and divide 500 (or a bit less) by that number. That's what you want to set `PGBOUNCER_DEFAULT_POOL_SIZE` to.
 
@@ -126,15 +124,15 @@ Without this variable, even if the application is started via the `bin/start-pgb
 
 This fork of the build pack by HealthSherpa adds the following features:
 
-* Unlike the original project, we do not mutate the database connection variables.
-* Instead, for each variable defined in the `PGBOUNCER_URLS` the build-pack
+- Unlike the original project, we do not mutate the database connection variables.
+- Instead, for each variable defined in the `PGBOUNCER_URLS` the build-pack
   creates another variable, eg `DATABASE_URL_PGBOUNCER`. We felt that it was
   important to leave the original `DATABASE_URL` intact to allow our
   developers and code to pick and choose either a direct connection,
   client-side pgBouncer, or server-side.
-  * To connect directly, use the original `DATABASE_URL`
-  * To connect via a server side pgBouncer, use `DATABASE_CONNECTION_POOL_URL`
-  * To connect via a client-side pgBouncer, use `DATABASE_URL_PGBOUNCER`
+  - To connect directly, use the original `DATABASE_URL`
+  - To connect via a server side pgBouncer, use `DATABASE_CONNECTION_POOL_URL`
+  - To connect via a client-side pgBouncer, use `DATABASE_URL_PGBOUNCER`
 
 The second change we introduced is the ability to name the server-side
 connections in the pgBouncer configuration.
@@ -150,13 +148,13 @@ the `pgbouncer.ini` file, and will be used in the Datadog metrics.
 Good names will match what we use in Datadog already, eg:
 
 ```bash
-export PGBOUNCER_URLS="DATABASE_URL OFFLOAD_DATABASE_URL DATABASE_REPLICA_01_URL" 
+export PGBOUNCER_URLS="DATABASE_URL OFFLOAD_DATABASE_URL DATABASE_REPLICA_01_URL"
 export PGBOUNCER_URL_NAMES="app-primary offload-primary app-replica-01"
 ```
 
 ## Running Tests
 
-This build-pack uses [bats](https://bats-core.readthedocs.io/en/stable/installation.html) for testing BASH scripts. 
+This build-pack uses [bats](https://bats-core.readthedocs.io/en/stable/installation.html) for testing BASH scripts.
 
 You can use the convenient `make` target to both install `bats` on OS-X and run the tests:
 
@@ -249,9 +247,22 @@ Buildpack added. Next release on pgbouncer-test-app will use:
   2. https://github.com/heroku/heroku-buildpack-ruby
 Run `git push heroku main` to create a new release using these buildpacks.
 
-$ cat Procfile
-web:    bin/start-pgbouncer bundle exec unicorn -p $PORT -c ./config/unicorn.rb -E $RACK_ENV
-worker: bundle exec rake worker
+    $ cat Procfile
+    web:    bin/start-pgbouncer bundle exec unicorn -p $PORT -c ./config/unicorn.rb -E $RACK_ENV
+    worker: bundle exec rake worker
+
+    $ git push heroku main
+    ...
+    -----> Multipack app detected
+    -----> Fetching custom git buildpack... done
+    -----> pgbouncer app detected
+           Using pgbouncer version: 1.26.2-heroku
+    -----> Fetching and vendoring pgbouncer into slug
+    -----> Moving the configuration generation script into app/bin
+    -----> Moving the start-pgbouncer script into app/bin
+    -----> pgbouncer done
+    -----> Fetching custom git buildpack... done
+    ...
 
 $ git push heroku main
 ...
@@ -274,13 +285,13 @@ that process.
 
 ## PgBouncer Version
 
-- Heroku-22: `v1.25.2`
-- Heroku-24: `v1.25.2`
-- Heroku-26: `v1.25.2`
+- Heroku-22: `v1.26.2`
+- Heroku-24: `v1.26.2`
+- Heroku-26: `v1.26.2`
 
 ## Multiple Databases
 
-It is possible to connect to multiple databases through pgbouncer by setting `PGBOUNCER_URLS` and `PGBOUNCER_URL_NAMES` as two parallel lists: first consisting of database connection URLs, while the second consisting of the descriptive names you'd prefer to see in tools such as Datadog. 
+It is possible to connect to multiple databases through pgbouncer by setting `PGBOUNCER_URLS` and `PGBOUNCER_URL_NAMES` as two parallel lists: first consisting of database connection URLs, while the second consisting of the descriptive names you'd prefer to see in tools such as Datadog.
 
 You must also set `PGBOUNCER_ENABLED` to `true`.
 
@@ -324,29 +335,29 @@ appropriate documentation for
 [pgbouncer](https://pgbouncer.github.io/config.html) configurations to see what
 settings are right for you.
 
-| First Header                          | Second Header                                                                                                                                                                                                                                                                                                                                                                           |
-|---------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `PGBOUNCER_AUTH_TYPE`                 | Default is `md5`. Can be changed to `scram-sha-256` or `plain` depending on server support.                                                                                                                                                                                                                                                                                              |
-| `PGBOUNCER_SERVER_TLS_SSLMODE`        | Default is `require`.                                                                                                                                                                                                                                                                                                                                                                   |
-| `PGBOUNCER_POOL_MODE`                 | Default is transaction                                                                                                                                                                                                                                                                                                                                                                  |
-| `PGBOUNCER_MAX_PREPARED_STATEMENTS`   | Default is 0                                                                                                                                                                                                                                                                                                                                                                            |
-| `PGBOUNCER_MAX_CLIENT_CONN`           | Default is 100                                                                                                                                                                                                                                                                                                                                                                          |
-| `PGBOUNCER_DEFAULT_POOL_SIZE`         | Default is 1                                                                                                                                                                                                                                                                                                                                                                            |
-| `PGBOUNCER_MIN_POOL_SIZE`             | Default is 0                                                                                                                                                                                                                                                                                                                                                                            |
-| `PGBOUNCER_RESERVE_POOL_SIZE`         | Default is 1                                                                                                                                                                                                                                                                                                                                                                            |
-| `PGBOUNCER_RESERVE_POOL_TIMEOUT`      | Default is 5.0 seconds                                                                                                                                                                                                                                                                                                                                                                  |
-| `PGBOUNCER_SERVER_LIFETIME`           | Default is 3600.0 seconds                                                                                                                                                                                                                                                                                                                                                               |
-| `PGBOUNCER_SERVER_IDLE_TIMEOUT`       | Default is 600.0 seconds                                                                                                                                                                                                                                                                                                                                                                |
-| `PGBOUNCER_URLS`                      | Should contain all config variables that will be overridden to connect to pgbouncer. For example, set this to `AMAZON_RDS_URL` to send RDS connections through pgbouncer. The default is `DATABASE_URL`.                                                                                                                                                                                |
-| `PGBOUNCER_URL_NAMES`                 | Should contain names of the server-side connections that correspond to the variables listed in `PGBOUNCER_URLS`. If not set, defaults to `db1`, `db2`, etc.                                                                                                                                                                                                                             |
-| `PGBOUNCER_LOG_CONNECTIONS`           | Default is 1. If your app does not use persistent database connections, this may be noisy and should be set to 0.                                                                                                                                                                                                                                                                       |
-| `PGBOUNCER_LOG_DISCONNECTIONS`        | Default is 1. If your app does not use persistent database connections, this may be noisy and should be set to 0.                                                                                                                                                                                                                                                                       |
-| `PGBOUNCER_LOG_POOLER_ERRORS`         | Default is 1                                                                                                                                                                                                                                                                                                                                                                            |
-| `PGBOUNCER_STATS_PERIOD`              | Default is 60                                                                                                                                                                                                                                                                                                                                                                           |
-| `PGBOUNCER_SERVER_RESET_QUERY`        | Default is empty when pool mode is transaction, and "DISCARD ALL;" when session.                                                                                                                                                                                                                                                                                                        |
-| `PGBOUNCER_IGNORE_STARTUP_PARAMETERS` | Adds parameters to ignore when pgbouncer is starting. Some postgres libraries, like Go's pq, append this parameter, making it impossible to use this buildpack. Default is empty and the most common ignored parameter is `extra_float_digits`. Multiple parameters can be seperated via commas.  Example: `PGBOUNCER_IGNORE_STARTUP_PARAMETERS="extra_float_digits, some_other_param`" |
-| `PGBOUNCER_QUERY_WAIT_TIMEOUT`        | Default is 120 seconds, helps when the server is down or the database rejects connections for any reason. If this is disabled, clients will be queued infinitely.                                                                                                                                                                                                                        |
-| `PGBOUNCER_CONNECT_QUERY`             | Default is empty. Query to be executed after a connection is established, but before allowing the connection to be used by any clients. Useful for setting session-level parameters like `statement_timeout`.                                                                                                                                                                             |
+| First Header                          | Second Header                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PGBOUNCER_AUTH_TYPE`                 | Default is `md5`. Can be changed to `scram-sha-256` or `plain` depending on server support.                                                                                                                                                                                                                                                                                            |
+| `PGBOUNCER_SERVER_TLS_SSLMODE`        | Default is `require`.                                                                                                                                                                                                                                                                                                                                                                  |
+| `PGBOUNCER_POOL_MODE`                 | Default is transaction                                                                                                                                                                                                                                                                                                                                                                 |
+| `PGBOUNCER_MAX_PREPARED_STATEMENTS`   | Default is 0                                                                                                                                                                                                                                                                                                                                                                           |
+| `PGBOUNCER_MAX_CLIENT_CONN`           | Default is 100                                                                                                                                                                                                                                                                                                                                                                         |
+| `PGBOUNCER_DEFAULT_POOL_SIZE`         | Default is 1                                                                                                                                                                                                                                                                                                                                                                           |
+| `PGBOUNCER_MIN_POOL_SIZE`             | Default is 0                                                                                                                                                                                                                                                                                                                                                                           |
+| `PGBOUNCER_RESERVE_POOL_SIZE`         | Default is 1                                                                                                                                                                                                                                                                                                                                                                           |
+| `PGBOUNCER_RESERVE_POOL_TIMEOUT`      | Default is 5.0 seconds                                                                                                                                                                                                                                                                                                                                                                 |
+| `PGBOUNCER_SERVER_LIFETIME`           | Default is 3600.0 seconds                                                                                                                                                                                                                                                                                                                                                              |
+| `PGBOUNCER_SERVER_IDLE_TIMEOUT`       | Default is 600.0 seconds                                                                                                                                                                                                                                                                                                                                                               |
+| `PGBOUNCER_URLS`                      | Should contain all config variables that will be overridden to connect to pgbouncer. For example, set this to `AMAZON_RDS_URL` to send RDS connections through pgbouncer. The default is `DATABASE_URL`.                                                                                                                                                                               |
+| `PGBOUNCER_URL_NAMES`                 | Should contain names of the server-side connections that correspond to the variables listed in `PGBOUNCER_URLS`. If not set, defaults to `db1`, `db2`, etc.                                                                                                                                                                                                                            |
+| `PGBOUNCER_LOG_CONNECTIONS`           | Default is 1. If your app does not use persistent database connections, this may be noisy and should be set to 0.                                                                                                                                                                                                                                                                      |
+| `PGBOUNCER_LOG_DISCONNECTIONS`        | Default is 1. If your app does not use persistent database connections, this may be noisy and should be set to 0.                                                                                                                                                                                                                                                                      |
+| `PGBOUNCER_LOG_POOLER_ERRORS`         | Default is 1                                                                                                                                                                                                                                                                                                                                                                           |
+| `PGBOUNCER_STATS_PERIOD`              | Default is 60                                                                                                                                                                                                                                                                                                                                                                          |
+| `PGBOUNCER_SERVER_RESET_QUERY`        | Default is empty when pool mode is transaction, and "DISCARD ALL;" when session.                                                                                                                                                                                                                                                                                                       |
+| `PGBOUNCER_IGNORE_STARTUP_PARAMETERS` | Adds parameters to ignore when pgbouncer is starting. Some postgres libraries, like Go's pq, append this parameter, making it impossible to use this buildpack. Default is empty and the most common ignored parameter is `extra_float_digits`. Multiple parameters can be seperated via commas. Example: `PGBOUNCER_IGNORE_STARTUP_PARAMETERS="extra_float_digits, some_other_param`" |
+| `PGBOUNCER_QUERY_WAIT_TIMEOUT`        | Default is 120 seconds, helps when the server is down or the database rejects connections for any reason. If this is disabled, clients will be queued infinitely.                                                                                                                                                                                                                      |
+| `PGBOUNCER_CONNECT_QUERY`             | Default is empty. Query to be executed after a connection is established, but before allowing the connection to be used by any clients. Useful for setting session-level parameters like `statement_timeout`.                                                                                                                                                                          |
 
 ## Monitoring
 
@@ -361,11 +372,10 @@ To use the latest version of the buildpack (the code in this repository, run the
 following command:
 
     $ heroku buildpacks:add https://github.com/healthsherpa/heroku-buildpack-pgbouncer
-    
-Or,  if you are adding a branch:
+
+Or, if you are adding a branch:
 
     $ heroku buildpacks:add https://github.com/healthsherpa/heroku-buildpack-pgbouncer#branch-name
-
 
 ## Notes
 
@@ -378,4 +388,3 @@ postgres://<user>:<pass>@<host>:<port>/<database>
 
 This corresponds to the regular expression `^postgres(?:ql)?:\/\/([^:]*):([^@]*)@(.*?):(.*?)\/(.*?)$`. All
 components must be present in order for the buildpack to correctly parse the connection string.
-
