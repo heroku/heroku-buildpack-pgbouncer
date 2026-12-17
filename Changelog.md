@@ -6,6 +6,7 @@
 
 * Update pgbouncer to v1.26.2, a security release ([upstream changelog](https://www.pgbouncer.org/changelog.html#pgbouncer-126x))
   * pgbouncer now tracks `search_path` and `default_transaction_read_only` by default; listing one in `PGBOUNCER_IGNORE_STARTUP_PARAMETERS` turns that tracking off
+* Carry the SIGTERM-ignoring patch forward to pgbouncer 1.26.2 (the 1.25.2 patch no longer applies)
 * Verify the sha256 of the downloaded pgbouncer tarball during the build
 * Align community and licensing docs with salesforce/oss-template
 

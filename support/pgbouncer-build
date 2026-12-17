@@ -42,9 +42,10 @@ fi
 
 		./configure \
 			--prefix=/tmp/pgbouncer
-	# Release tarballs no longer ship prebuilt man pages and the stack images
-	# have no pandoc; only bin/pgbouncer is vendored, so skip man pages and docs.
-	make -j 2 install dist_man_MANS= dist_doc_DATA=
+	# Only bin/pgbouncer is vendored; skip install, which needs man pages (pandoc).
+	make -j "$(nproc)" pgbouncer
+	mkdir -p /tmp/pgbouncer/bin
+	cp pgbouncer /tmp/pgbouncer/bin/
 )
 
 tar -zcvf /buildpack/pgbouncer-"${STACK}".tgz -C /tmp/pgbouncer .
