@@ -3,6 +3,9 @@
 set -euo pipefail
 
 PGBOUNCER_VERSION=${PGBOUNCER_VERSION-1.26.2}
+# sha256 of pgbouncer-<version>.tar.gz; must be updated with PGBOUNCER_VERSION.
+# Cross-check against the PGDG pool pgbouncer_<version>.orig.tar.gz in the .dsc Checksums-Sha256.
+PGBOUNCER_SHA256=${PGBOUNCER_SHA256-bc3c7241160cda1648d34a89bea317b2a0be5db0a276b4232b4a880d603956d7}
 
 pgbouncer_tarball_url=https://www.pgbouncer.org/downloads/files/${PGBOUNCER_VERSION}/pgbouncer-${PGBOUNCER_VERSION}.tar.gz
 
@@ -18,7 +21,9 @@ cd "$temp_dir"
 echo "Temp dir: $temp_dir"
 
 echo "Downloading $pgbouncer_tarball_url"
-curl -L "$pgbouncer_tarball_url" | tar xzv
+curl -fsSL --retry 5 --retry-delay 5 -o pgbouncer.tar.gz "$pgbouncer_tarball_url"
+echo "${PGBOUNCER_SHA256}  pgbouncer.tar.gz" | sha256sum --check -
+tar xzvf pgbouncer.tar.gz
 
 if [ -d "/buildpack/support/patchfiles/${PGBOUNCER_VERSION}" ]
 then
