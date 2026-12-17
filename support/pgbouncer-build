@@ -2,9 +2,15 @@
 
 set -euo pipefail
 
-PGBOUNCER_VERSION=${PGBOUNCER_VERSION-1.25.2}
+PGBOUNCER_VERSION=${PGBOUNCER_VERSION-1.26.2}
 
 pgbouncer_tarball_url=https://www.pgbouncer.org/downloads/files/${PGBOUNCER_VERSION}/pgbouncer-${PGBOUNCER_VERSION}.tar.gz
+
+# The stack build images no longer ship c-ares headers; without them configure
+# silently falls back to evdns. The run images ship libcares2.
+if ! pkg-config --exists libcares; then
+	apt-get update -qq && apt-get install -y -qq libc-ares-dev
+fi
 
 temp_dir=$(mktemp -d /tmp/pgbouncer.XXXXXXXXXX)
 
@@ -31,7 +37,9 @@ fi
 
 		./configure \
 			--prefix=/tmp/pgbouncer
-	make -j 2 install
+	# Release tarballs no longer ship prebuilt man pages and the stack images
+	# have no pandoc; only bin/pgbouncer is vendored, so skip man pages and docs.
+	make -j 2 install dist_man_MANS= dist_doc_DATA=
 )
 
 tar -zcvf /buildpack/pgbouncer-"${STACK}".tgz -C /tmp/pgbouncer .
