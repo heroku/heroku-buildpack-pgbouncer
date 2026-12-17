@@ -2,7 +2,8 @@ build: build-heroku-22 build-heroku-24 build-heroku-26
 
 build-heroku-%:
 	@echo "Building pgbouncer in Docker for heroku-$*..."
-	@docker run --platform linux/amd64 --user root -v $(shell pwd):/buildpack --rm -it -e "STACK=heroku-$*" -w /buildpack heroku/heroku:$*-build support/pgbouncer-build
+	@docker build --platform linux/amd64 --build-arg BASE_IMAGE=heroku/heroku:$*-build -t pgbouncer-build-heroku-$* -f Dockerfile.build .
+	@docker run --platform linux/amd64 --user "$(shell id -u):$(shell id -g)" -v $(shell pwd):/buildpack --rm -it -e "STACK=heroku-$*" -w /buildpack pgbouncer-build-heroku-$* support/pgbouncer-build
 
 shell:
 	@echo "Opening heroku-24 shell..."

@@ -9,10 +9,10 @@ PGBOUNCER_SHA256=${PGBOUNCER_SHA256-bc3c7241160cda1648d34a89bea317b2a0be5db0a276
 
 pgbouncer_tarball_url=https://www.pgbouncer.org/downloads/files/${PGBOUNCER_VERSION}/pgbouncer-${PGBOUNCER_VERSION}.tar.gz
 
-# The stack build images no longer ship c-ares headers; without them configure
-# silently falls back to evdns. The run images ship libcares2.
+# libc-ares-dev is installed by Dockerfile.build; without it configure silently falls back to evdns.
 if ! pkg-config --exists libcares; then
-	apt-get update -qq && apt-get install -y -qq libc-ares-dev
+	echo "libcares development files missing (build with Dockerfile.build)" >&2
+	exit 1
 fi
 
 temp_dir=$(mktemp -d /tmp/pgbouncer.XXXXXXXXXX)
@@ -48,4 +48,4 @@ fi
 	cp pgbouncer /tmp/pgbouncer/bin/
 )
 
-tar -zcvf /buildpack/pgbouncer-"${STACK}".tgz -C /tmp/pgbouncer .
+tar --owner=0 --group=0 -zcvf /buildpack/pgbouncer-"${STACK}".tgz -C /tmp/pgbouncer .

@@ -1,0 +1,7 @@
+ARG BASE_IMAGE
+FROM --platform=linux/amd64 $BASE_IMAGE
+
+# The stack build images no longer ship c-ares headers; without them configure
+# silently falls back to evdns. The run images ship libcares2.
+USER root
+RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends libc-ares-dev && rm -rf /var/lib/apt/lists/*
